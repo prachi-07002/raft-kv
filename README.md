@@ -54,7 +54,7 @@ c.heal()                       # minority catches up
 | Partition 3-vs-2 | Majority writes keep committing; isolated leader's uncommitted write discarded; **all 5 nodes converge after heal** |
 | Tests | **11/11 passing** (election, replication, delete, failover, recovery, partition safety, no-leader failure) |
 
-## Honest simplifications
+## Simplifications
 
 - The transport is simulated (in-process message bus), not real sockets.
   The consensus logic is the real algorithm; the network is a test
@@ -64,7 +64,7 @@ c.heal()                       # minority catches up
   documented next steps.
 - Persistence is in-memory: a "crashed" node keeps its log in memory.
 
-## Interview story
+## Design note: the leader commit rule
 
 The interesting bug I hit building this: a new leader's `commit_index`
 cannot advance for entries from the *previous* term (Raft only lets a
@@ -76,13 +76,3 @@ lets it commit — and therefore apply — the whole inherited log at once.
 The failover test (`test_leader_failure_failover`) covers exactly this:
 20 keys written, leader killed, new leader elected, all 20 keys present.
 
-## Resume bullets
-
-- Built a Raft consensus implementation from scratch in Python (leader
-  election, log replication, commit rule) with a replicated key-value
-  store over a simulated network; new leader elected in 170 ms after a
-  crash with 20/20 keys intact and zero data loss.
-- Verified partition tolerance in a 5-node cluster: majority writes keep
-  committing during a 3-vs-2 split, an isolated leader's uncommitted
-  writes are discarded on heal, and all 5 nodes converge; 11/11 unit
-  tests pass, including election, failover, and recovery scenarios.
